@@ -51,6 +51,41 @@ return {
         return require("lsp-progress").progress()
       end
 
+      -- yamlls matched JSON schema helper
+      -- asks yamlls asynchronously and caches the result in vim.b.yaml_schema
+      local function update_yaml_schema(bufnr)
+        local client = vim.lsp.get_clients({ bufnr = bufnr, name = "yamlls" })[1]
+        if not client then
+          return
+        end
+        client:request("yaml/get/jsonSchema", { vim.uri_from_bufnr(bufnr) }, function(err, result)
+          if err or not vim.api.nvim_buf_is_valid(bufnr) then
+            return
+          end
+          local names = {}
+          for _, schema in ipairs(result or {}) do
+            -- schemastore matches have a name, modeline ones only an uri
+            table.insert(names, schema.name or vim.fn.fnamemodify(schema.uri, ":t"))
+          end
+          local value = table.concat(names, ", ")
+          if vim.b[bufnr].yaml_schema ~= value then
+            vim.b[bufnr].yaml_schema = value
+            require("lualine").refresh()
+          end
+        end, bufnr)
+      end
+
+      vim.api.nvim_create_autocmd({ "LspAttach", "BufEnter", "BufWritePost", "DiagnosticChanged" }, {
+        group = vim.api.nvim_create_augroup("lualine_yaml_schema", { clear = true }),
+        callback = function(args)
+          update_yaml_schema(args.buf)
+        end,
+      })
+
+      local function yaml_schema()
+        return vim.b.yaml_schema or ""
+      end
+
       return {
         options = {
           component_separators = { left = "", right = "" },
@@ -132,6 +167,10 @@ return {
             },
           },
           lualine_z = {
+            {
+              yaml_schema,
+              icon = { "", align = "left" },
+            },
             {
               "filetype",
               icon = { align = "left" },

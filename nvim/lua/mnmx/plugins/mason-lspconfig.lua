@@ -181,6 +181,15 @@ return {
     })
 
     vim.lsp.config("yamlls", {
+      -- default filetypes + yaml.ansible, so `# yaml-language-server: $schema=`
+      -- modelines also work in ansible files (ansiblels doesn't handle them)
+      filetypes = {
+        "yaml",
+        "yaml.ansible",
+        "yaml.docker-compose",
+        "yaml.gitlab",
+        "yaml.helm-values",
+      },
       settings = {
         redhat = {
           telemetry = { enabled = false },
