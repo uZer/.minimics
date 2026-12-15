@@ -2,13 +2,18 @@ return {
   "linrongbin16/gitlinker.nvim",
   cmd = "GitLink",
   opts = function()
+    -- String-template router (gitlinker.routers was removed upstream)
+    local function gitlab(kind)
+      return "https://{_A.HOST}/{_A.ORG}/{_A.REPO}/" .. kind .. "/{_A.REV}/{_A.FILE}"
+        .. "#L{_A.LSTART}{(_A.LEND > _A.LSTART and ('-' .. _A.LEND) or '')}"
+    end
     return {
       router = {
         browse = {
-          ["^gitlab%.dnm%.radiofrance%.fr"] = require("gitlinker.routers").gitlab_browse,
+          ["^gitlab%.dnm%.radiofrance%.fr"] = gitlab("blob"),
         },
         blame = {
-          ["^gitlab%.dnm%.radiofrance%.fr"] = require("gitlinker.routers").gitlab_blame,
+          ["^gitlab%.dnm%.radiofrance%.fr"] = gitlab("blame"),
         },
       },
       -- Neovim ≥ 0.10 native osc52
